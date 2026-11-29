@@ -31,21 +31,26 @@
     },
     {
       "no": 5,
-      "label": "準決勝（女子・男子同時）",
-      "block": "混合"
+      "label": "女子準決勝",
+      "block": "女子"
     },
     {
       "no": 6,
+      "label": "男子準決勝",
+      "block": "男子"
+    },
+    {
+      "no": 7,
       "label": "女子決勝",
       "block": "女子"
     },
     {
-      "no": 7,
+      "no": 8,
       "label": "男子決勝",
       "block": "男子"
     }
   ],
-  "rest_after_phase": 5,
+  "rest_after_phase": 6,
   "teams": {
     "1": {
       "no": 1,
@@ -594,7 +599,7 @@
         }
       ],
       "next": {
-        "id": "C-10",
+        "id": "A-11",
         "slot": 0
       }
     },
@@ -620,11 +625,32 @@
       }
     },
     {
-      "id": "女子決勝",
+      "id": "A-11",
       "court": "A",
       "order": 11,
-      "block": "女子",
+      "block": "男子",
       "phase": 6,
+      "round": "準決勝",
+      "level": 4,
+      "slots": [
+        {
+          "from": "A-9"
+        },
+        {
+          "from": "C-9"
+        }
+      ],
+      "next": {
+        "id": "男子決勝",
+        "slot": 0
+      }
+    },
+    {
+      "id": "女子決勝",
+      "court": "A",
+      "order": 12,
+      "block": "女子",
+      "phase": 7,
       "round": "決勝",
       "level": 4,
       "slots": [
@@ -640,17 +666,17 @@
     {
       "id": "男子決勝",
       "court": "A",
-      "order": 12,
+      "order": 13,
       "block": "男子",
-      "phase": 7,
+      "phase": 8,
       "round": "決勝",
       "level": 5,
       "slots": [
         {
-          "from": "C-10"
+          "from": "A-11"
         },
         {
-          "from": "D-10"
+          "from": "B-12"
         }
       ],
       "next": null
@@ -861,7 +887,7 @@
         }
       ],
       "next": {
-        "id": "D-10",
+        "id": "B-12",
         "slot": 0
       }
     },
@@ -883,6 +909,27 @@
       ],
       "next": {
         "id": "女子決勝",
+        "slot": 1
+      }
+    },
+    {
+      "id": "B-12",
+      "court": "B",
+      "order": 12,
+      "block": "男子",
+      "phase": 6,
+      "round": "準決勝",
+      "level": 4,
+      "slots": [
+        {
+          "from": "B-10"
+        },
+        {
+          "from": "D-9"
+        }
+      ],
+      "next": {
+        "id": "男子決勝",
         "slot": 1
       }
     },
@@ -1071,29 +1118,8 @@
         }
       ],
       "next": {
-        "id": "C-10",
+        "id": "A-11",
         "slot": 1
-      }
-    },
-    {
-      "id": "C-10",
-      "court": "C",
-      "order": 10,
-      "block": "男子",
-      "phase": 5,
-      "round": "準決勝",
-      "level": 4,
-      "slots": [
-        {
-          "from": "A-9"
-        },
-        {
-          "from": "C-9"
-        }
-      ],
-      "next": {
-        "id": "男子決勝",
-        "slot": 0
       }
     },
     {
@@ -1281,28 +1307,7 @@
         }
       ],
       "next": {
-        "id": "D-10",
-        "slot": 1
-      }
-    },
-    {
-      "id": "D-10",
-      "court": "D",
-      "order": 10,
-      "block": "男子",
-      "phase": 5,
-      "round": "準決勝",
-      "level": 4,
-      "slots": [
-        {
-          "from": "B-10"
-        },
-        {
-          "from": "D-9"
-        }
-      ],
-      "next": {
-        "id": "男子決勝",
+        "id": "B-12",
         "slot": 1
       }
     }
@@ -1312,7 +1317,7 @@
       "match": "男子決勝",
       "children": [
         {
-          "match": "C-10",
+          "match": "A-11",
           "children": [
             {
               "match": "A-9",
@@ -1427,7 +1432,7 @@
           ]
         },
         {
-          "match": "D-10",
+          "match": "B-12",
           "children": [
             {
               "match": "B-10",
