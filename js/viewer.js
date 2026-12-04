@@ -32,7 +32,7 @@
     $('phase-label').classList.toggle('all-done', phase.done);
     const chips = bracket.phases.flatMap(p => {
       const done = phase.done || p.no < phase.no;
-      const chip = el('li', (done ? '✓ ' : '') + '①②③④⑤⑥⑦'[p.no - 1] + ' ' + p.label,
+      const chip = el('li', (done ? '✓ ' : '') + ('①②③④⑤⑥⑦⑧⑨⑩⑪⑫'[p.no - 1] || p.no) + ' ' + p.label,
         done ? 'done' : p.no === phase.no && !phase.rest ? 'now' : '');
       if (p.no !== bracket.rest_after_phase) return [chip];
       const restDone = phase.done || phase.no > p.no + 1;
@@ -84,7 +84,7 @@
     renderTree();
   }
   function renderTree() {
-    KempoBracketView.render($('bracket'), bracket, state, block, { onTeam: teamInfo });
+    KempoBracketView.render($('bracket'), bracket, state, block, { onTeam: teamInfo, layout: 'compact' });
   }
 
   async function refresh() {

@@ -1,7 +1,132 @@
 /* Shared pamphlet SVG renderer for viewer and admin. */
 (function (root) {
   'use strict';
-  function render(container, bracket, state, block, { onTeam, onMatch } = {}) {
+  // 12/04 Claude: 閲覧用は「左右に山を分けて決勝を真ん中」の横向きの表にする。
+  // スマホの幅に全体が収まり（上下左右に動かさなくてよい）、大学名は横書きで枠に収める。
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svgNode = (tag, attrs, text) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const textWidth = (s, fs) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2000 ? fs : fs * 0.6), 0);
+
+  // 長い名前は「〜大学」の後ろなどで2行に分ける。
+  function splitName(s) {
+    const chars = [...s];
+    if (chars.length <= 7) return [s];
+    const cut = s.indexOf('大学');
+    let at = cut >= 2 && cut + 2 < chars.length ? cut + 2 : Math.ceil(chars.length / 2);
+    if (chars.length - at > 8) at = Math.ceil(chars.length / 2);
+    return [chars.slice(0, at).join(''), chars.slice(at).join('')];
+  }
+
+  function renderCompact(container, bracket, state, block, { onTeam, onMatch } = {}) {
+    const matches = new Map(bracket.matches.map(m => [m.id, m])), view = KempoLogic.create(bracket, state);
+    const tree = bracket.trees[block];
+    const leavesOf = node => node.team != null ? [node] : node.children.flatMap(leavesOf);
+    const halves = tree.children.map(leavesOf);
+    const levels = Math.max(...tree.children.map(n => matches.get(n.match).level));
+    const rows = Math.max(...halves.map(h => h.length));
+    const W = 360, NW = 96, CG = 52, ROW = 27, BOX = 23, TOP = 16;
+    const step = (W - CG - 2 * NW) / (2 * levels);
+    const H = TOP + rows * ROW + 6;
+    const svg = svgNode('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': block + 'トーナメント表' });
+    svg.style.setProperty('--tree-color', block === '女子' ? '#D6587A' : '#306BB4');
+    const lines = svgNode('g'), labels = svgNode('g'), teams = svgNode('g');
+    svg.append(lines, teams, labels);
+
+    function link(child, x, y, match, slot) {
+      const won = state.results[match.id]?.winner === slot;
+      lines.append(svgNode('path', { d: `M ${child.x} ${child.y} H ${x} V ${y}`,
+        class: 'tree-line' + (won ? ' won' : ''), 'data-match': match.id, 'data-slot': slot }));
+    }
+    // 試合番号は、その試合から出ていく横線の上に置く（線や枠と重ならない）。
+    function label(match, x, y, dir, len = step) {
+      const result = state.results[match.id];
+      const cx = x + dir * len / 2;
+      const nodes = [svgNode('text', { x: cx, y: y - 2.5, 'text-anchor': 'middle', class: 'c-title' }, match.id)];
+      if (result?.score) nodes.push(svgNode('text', { x: cx, y: y + 7.5, 'text-anchor': 'middle', class: 'c-score' }, result.score));
+      place(match, nodes, cx, y - 2.5, textWidth(match.id, 7.4));
+    }
+    // 本部用（onMatch あり）は試合番号を押せる札にする。指で押しやすいよう、見えない当たり判定を広めに取る。
+    function place(match, nodes, cx, base, w) {
+      if (!onMatch) { labels.append(...nodes); return; }
+      const result = state.results[match.id];
+      const status = result ? 'done' : view.teams(match.id).every(n => n != null) ? 'ready' : 'waiting';
+      const g = svgNode('g', { class: 'match-target ' + status, 'data-match': match.id, role: 'button', tabindex: 0,
+        'aria-label': `${match.id} ${match.round} ${status === 'waiting' ? '相手待ち' : result ? '結果を直す' : '結果を入力'}` });
+      g.append(svgNode('rect', { x: cx - 13, y: base - 11, width: 26, height: 22, class: 'c-hit' }),
+        svgNode('rect', { x: cx - w / 2 - 2.5, y: base - 7.5, width: w + 5, height: 9.5, rx: 4.75, class: 'match-hit' }), ...nodes);
+      g.addEventListener('click', () => onMatch(match.id));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onMatch(match.id); } });
+      labels.append(g);
+    }
+    function teamBox(leaf, x0, y, right) {
+      const team = bracket.teams[leaf.team], status = view.teamNext(leaf.team)?.status;
+      const g = svgNode('g', { class: 'tree-click' + (status === 'eliminated' ? ' lost' : status === 'champion' ? ' champion' : ''),
+        'data-team': leaf.team, ...(onTeam ? { tabindex: 0, role: 'button', 'aria-label': team.name + 'の次の試合' } : {}) });
+      g.append(svgNode('title', {}, team.name));
+      g.append(svgNode('rect', { x: x0, y: y - BOX / 2, width: NW, height: BOX, rx: 3, class: 'tree-box' }));
+      const numW = 15;
+      const nx = right ? x0 + NW - numW / 2 - 1 : x0 + numW / 2 + 1;
+      g.append(svgNode('text', { x: nx, y: y + 3.3, 'text-anchor': 'middle', class: 'c-number' }, team.no));
+      const tx0 = right ? x0 + 4 : x0 + numW + 2, avail = NW - numW - 6;
+      const nameLines = splitName(team.short);
+      if (team.suffix) nameLines[nameLines.length - 1] += ' ' + team.suffix;
+      if (team.sub) nameLines.push(team.sub);
+      const base = nameLines.length === 1 ? 9.5 : 8.6;
+      const sizes = nameLines.map((s, i) => Math.min(team.sub && i === nameLines.length - 1 ? 6.8 : base, avail / textWidth(s, 1)));
+      const lead = nameLines.length === 1 ? 0 : 1.15;
+      const total = sizes.reduce((a, s) => a + s * (lead || 1), 0);
+      let cy = y - total / 2;
+      nameLines.forEach((s, i) => {
+        cy += sizes[i] * (lead || 1);
+        g.append(svgNode('text', { x: tx0, y: cy - sizes[i] * 0.18, 'font-size': sizes[i].toFixed(2),
+          class: team.sub && i === nameLines.length - 1 ? 'tree-sub' : 'tree-team' }, s));
+      });
+      if (onTeam) {
+        g.addEventListener('click', () => onTeam(leaf.team));
+        g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTeam(leaf.team); } });
+      }
+      teams.append(g);
+    }
+    function drawHalf(root, leaves, right) {
+      const dir = right ? -1 : 1;
+      const offset = TOP + (rows - leaves.length) * ROW / 2 + ROW / 2;
+      const ys = new Map(leaves.map((leaf, i) => [leaf.team, offset + i * ROW]));
+      const edge = right ? W - NW : NW;
+      leaves.forEach(leaf => teamBox(leaf, right ? W - NW : 0, ys.get(leaf.team), right));
+      function walk(node) {
+        if (node.team != null) return { x: edge, y: ys.get(node.team) };
+        const children = node.children.map(walk), match = matches.get(node.match);
+        const x = edge + dir * step * match.level, y = (children[0].y + children[1].y) / 2;
+        children.forEach((child, slot) => link(child, x, y, match, slot));
+        label(match, x, y, dir, node === root ? Math.abs(W / 2 - x) : step);
+        return { x, y };
+      }
+      return walk(root);
+    }
+    const left = drawHalf(tree.children[0], halves[0], false);
+    const right = drawHalf(tree.children[1], halves[1], true);
+    const final = matches.get(tree.match), mid = (left.y + right.y) / 2, center = W / 2;
+    link(left, center, mid, final, 0);
+    link(right, center, mid, final, 1);
+    const result = state.results[final.id];
+    const fy = Math.min(left.y, right.y) - 30;
+    const finalNodes = [svgNode('text', { x: center, y: fy, 'text-anchor': 'middle', class: 'c-final' }, '決勝'),
+      svgNode('text', { x: center, y: fy + 9, 'text-anchor': 'middle', class: 'c-title' }, `${final.court}コート`)];
+    if (result?.score) finalNodes.push(svgNode('text', { x: center, y: fy + 18, 'text-anchor': 'middle', class: 'c-score' }, result.score));
+    place(final, finalNodes, center, fy, textWidth('決勝', 9));
+    container.classList.add('compact');
+    container.replaceChildren(svg);
+  }
+
+  function render(container, bracket, state, block, options = {}) {
+    if (options.layout === 'compact') return renderCompact(container, bracket, state, block, options);
+    container.classList.remove('compact');
+    const { onTeam, onMatch } = options;
     const ns = 'http://www.w3.org/2000/svg';
     const svgEl = (tag, attrs, text) => {
       const node = document.createElementNS(ns, tag);

@@ -10,6 +10,16 @@
 .viewer #view-bracket .bracket-section{margin-top:0}
 .phase-mini{margin:0;font-size:15px;font-weight:700;color:#233d60}
 
+/* 閲覧用の横向きトーナメント（12/04）。画面の幅と高さに全体が収まる。 */
+.bracket-scroll.compact{overflow:hidden;padding:6px 4px}
+.bracket-scroll.compact svg{min-width:0;width:100%;max-height:calc(100dvh - 24px)}
+.c-number{font-size:9px;fill:#306bb4;font-weight:700}
+.c-title{font-size:7.4px;fill:#3467a7;paint-order:stroke;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.c-final{font-size:9px;font-weight:800;fill:var(--tree-color)}
+.c-score{font-size:7px;font-weight:700;fill:var(--tree-color);paint-order:stroke;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.c-hit{fill:transparent}.compact .match-hit{fill:#fff}.compact .match-target.done .match-hit{fill:transparent}
+.compact .tree-box{stroke-width:.8}.compact .tree-line.won{stroke-width:2}
+
 /* 本部用。表の座標・閲覧用のスタイルは共通のまま、試合番号だけ操作可能にする。 */
 .admin-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .admin-layout.editing{grid-template-columns:minmax(0,1fr) 420px}

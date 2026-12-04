@@ -21,7 +21,7 @@
       confirmation_required: '確認文字 RESET を入力してください。' })[error.message] || '保存できませんでした。入力内容を残しています。';
   }
   function renderTree() {
-    KempoBracketView.render($('bracket'), bracket, state, block, { onMatch: openMatch });
+    KempoBracketView.render($('bracket'), bracket, state, block, { onMatch: openMatch, layout: 'compact' });
   }
   function render() {
     if (!bracket) return;
@@ -30,7 +30,7 @@
     $('phase-label').textContent = phase.label;
     $('phases').replaceChildren(...bracket.phases.flatMap(p => {
       const done = phase.done || p.no < phase.no;
-      const chip = el('li', (done ? '✓ ' : '') + '①②③④⑤⑥⑦'[p.no - 1] + ' ' + p.label,
+      const chip = el('li', (done ? '✓ ' : '') + ('①②③④⑤⑥⑦⑧⑨⑩⑪⑫'[p.no - 1] || p.no) + ' ' + p.label,
         done ? 'done' : p.no === phase.no && !phase.rest ? 'now' : '');
       if (p.no !== bracket.rest_after_phase) return [chip];
       const restDone = phase.done || phase.no > p.no + 1;
